@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Rendezvous — Fix & Flip Deal Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --white:    #ffffff;
+    --off:      #f7f8f5;
+    --surface:  #f0f2ec;
+    --border:   #e2e6dc;
+    --green:    #1a4a2e;
+    --green-mid:#2d6b45;
+    --green-lt: #3d8b5c;
+    --mint:     #e8f2ec;
+    --ink:      #111a14;
+    --slate:    #3d4a40;
+    --mist:     #7a8c7d;
+    --hairline: #dce3dc;
+    --positive: #1a6b3a;
+    --negative: #b03a2e;
+    --gold:     #8a6c2a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--white);
+    color: var(--ink);
+    font-family: 'Playfair Display', Georgia, serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 200;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 48px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .nav-mark {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nav-mark svg { width: 40px; height: 40px; }
+
+  .nav-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    color: var(--ink);
+  }
+
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+  }
+
+  .nav-link {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--mist);
+    cursor: pointer;
+    transition: color 0.2s;
+    background: none;
+    border: none;
+    text-decoration: none;
+  }
+
+  .nav-link:hover { color: var(--green); }
+
+  .nav-cta {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    background: var(--green);
+    color: var(--white);
+    border: none;
+    padding: 10px 22px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .nav-cta:hover { background: var(--green-mid); }
+
+  /* ── HERO ── */
+  .hero {
+    padding: 140px 48px 100px;
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+  }
+
+  @media (max-width: 800px) {
+    .hero { grid-template-columns: 1fr; padding: 120px 24px 60px; gap: 48px; }
+    nav { padding: 0 24px; }
+    .nav-right { gap: 16px; }
+  }
+
+  .hero-left {}
+
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--green-mid);
+    background: var(--mint);
+    border: 1px solid rgba(45,107,69,0.2);
+    padding: 6px 14px;
+    margin-bottom: 28px;
+    opacity: 0;
+    animation: fadeUp 0.7s ease 0.1s forwards;
+  }
+
+  .hero-tag::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: var(--green-lt);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .hero-h1 {
+    font-size: clamp(2.8rem, 5vw, 4.2rem);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.7s ease 0.2s forwards;
+  }
+
+  .hero-h1 em {
+    font-style: italic;
+    color: var(--green);
+  }
+
+  .hero-p {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    line-height: 1.9;
+    color: var(--mist);
+    max-width: 420px;
+    margin-bottom: 40px;
+    letter-spacing: 0.02em;
+    opacity: 0;
+    animation: fadeUp 0.7s ease 0.3s forwards;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    opacity: 0;
+    animation: fadeUp 0.7s ease 0.4s forwards;
+  }
+
+  .btn-primary {
+    background: var(--green);
+    color: var(--white);
+    border: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 14px 28px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-primary:hover {
+    background: var(--green-mid);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(26,74,46,0.2);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 14px 28px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  /* ── HERO RIGHT — MINI STATS CARD ── */
+  .hero-card {
+    background: var(--off);
+    border: 1px solid var(--border);
+    padding: 40px;
+    opacity: 0;
+    animation: fadeUp 0.7s ease 0.5s forwards;
+  }
+
+  .hero-card-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--mist);
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hero-stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .hero-stat-row:last-child { border-bottom: none; }
+
+  .hsr-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--mist);
+    letter-spacing: 0.05em;
+  }
+
+  .hsr-value {
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .hsr-value.green { color: var(--positive); }
+
+  .hero-card-footer {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.1em;
+    color: var(--mist);
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hero-card-footer::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background: var(--positive);
+    border-radius: 50%;
+    flex-shrink: 0;
+    animation: pulse 2s infinite;
+  }
+
+  /* ── DIVIDER ── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 0 48px;
+  }
+
+  /* ── SECTION ── */
+  .section {
+    padding: 80px 48px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 800px) { .section { padding: 60px 24px; } }
+
+  .section-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--green-mid);
+    margin-bottom: 12px;
+  }
+
+  .section-h2 {
+    font-size: clamp(1.8rem, 3vw, 2.6rem);
+    font-weight: 400;
+    margin-bottom: 8px;
+    line-height: 1.2;
+  }
+
+  .section-h2 em { font-style: italic; color: var(--green); }
+
+  .section-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--mist);
+    line-height: 1.8;
+    max-width: 560px;
+    margin-bottom: 48px;
+    letter-spacing: 0.02em;
+  }
+
+  /* ── CALCULATOR ── */
+  .calc-wrap {
+    background: var(--white);
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 40px rgba(0,0,0,0.04);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .calc-header {
+    background: var(--green);
+    padding: 24px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .calc-header-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.7);
+  }
+
+  .calc-header-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    background: rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.9);
+    padding: 5px 12px;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+
+  .calc-body {
+    padding: 40px;
+  }
+
+  @media (max-width: 700px) { .calc-body { padding: 24px; } }
+
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+
+  @media (max-width: 900px) { .calc-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .calc-grid { grid-template-columns: 1fr; } }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .field.full { grid-column: 1 / -1; }
+
+  .field-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--mist);
+  }
+
+  .input-wrap {
+    position: relative;
+  }
+
+  .input-prefix {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--mist);
+    pointer-events: none;
+  }
+
+  .calc-input {
+    width: 100%;
+    background: var(--off);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.9rem;
+    padding: 12px 14px 12px 28px;
+    outline: none;
+    transition: all 0.2s;
+    -webkit-appearance: none;
+  }
+
+  .calc-input:focus {
+    border-color: var(--green);
+    background: var(--white);
+    box-shadow: 0 0 0 3px rgba(26,74,46,0.06);
+  }
+
+  .calc-input::placeholder { color: #c0c8c0; }
+
+  .calc-select {
+    width: 100%;
+    background: var(--off);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    padding: 12px 14px;
+    outline: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237a8c7d' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+
+  .calc-select:focus { border-color: var(--green); }
+  .calc-select option { background: var(--white); }
+
+  .range-group { gap: 10px; }
+
+  .range-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .range-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--green);
+    font-weight: 500;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 3px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    background: var(--green);
+    cursor: pointer;
+    border-radius: 50%;
+    border: 3px solid var(--white);
+    box-shadow: 0 0 0 1px var(--green);
+    transition: transform 0.2s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  .calc-footer {
+    padding: 24px 40px;
+    background: var(--off);
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 700px) { .calc-footer { padding: 20px 24px; } }
+
+  /* ── RESULTS ── */
+  .results-panel {
+    display: none;
+    border-top: 2px solid var(--green);
+  }
+
+  .results-panel.visible { display: block; }
+
+  .results-header {
+    background: var(--mint);
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  @media (max-width: 700px) { .results-header { padding: 16px 24px; } }
+
+  .results-header-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--positive);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  .results-header-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--green);
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    border-bottom: 1px solid var(--border);
+  }
+
+  @media (max-width: 900px) { .results-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 500px) { .results-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .result-cell {
+    padding: 28px 24px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .result-cell:last-child { border-right: none; }
+  .result-cell.accent { background: var(--green); }
+
+  .rc-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.52rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--mist);
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .result-cell.accent .rc-label { color: rgba(255,255,255,0.6); }
+
+  .rc-value {
+    font-size: 1.4rem;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1;
+    display: block;
+  }
+
+  .rc-value.pos { color: var(--positive); }
+  .rc-value.neg { color: var(--negative); }
+  .rc-value.white { color: var(--white); }
+
+  .rc-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    color: var(--mist);
+    margin-top: 4px;
+    display: block;
+  }
+
+  .result-cell.accent .rc-sub { color: rgba(255,255,255,0.5); }
+
+  /* ── RECOMMENDATION BOX ── */
+  .rec-box {
+    padding: 32px 40px;
+    border-bottom: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  @media (max-width: 700px) {
+    .rec-box { grid-template-columns: 1fr; padding: 24px; }
+  }
+
+  .rec-icon {
+    width: 40px;
+    height: 40px;
+    background: var(--mint);
+    border: 1px solid rgba(45,107,69,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .rec-icon svg { width: 18px; height: 18px; }
+
+  .rec-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--green-mid);
+    margin-bottom: 8px;
+  }
+
+  .rec-text {
+    font-size: 0.95rem;
+    line-height: 1.8;
+    color: var(--slate);
+    font-style: italic;
+  }
+
+  .rec-text strong {
+    color: var(--ink);
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  .rec-text .savings {
+    color: var(--positive);
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  /* ── GATE CTA ── */
+  .gate-cta-bar {
+    padding: 28px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    background: var(--off);
+  }
+
+  @media (max-width: 700px) { .gate-cta-bar { padding: 20px 24px; flex-direction: column; } }
+
+  .gate-cta-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--mist);
+    letter-spacing: 0.05em;
+    line-height: 1.6;
+  }
+
+  /* ── FOUNDING MEMBER ── */
+  .founding-wrap {
+    background: var(--green);
+    padding: 72px 48px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+  }
+
+  @media (max-width: 800px) {
+    .founding-wrap { grid-template-columns: 1fr; padding: 48px 24px; gap: 40px; }
+  }
+
+  .founding-left {}
+
+  .founding-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .founding-eyebrow::before {
+    content: '';
+    width: 20px;
+    height: 1px;
+    background: rgba(255,255,255,0.3);
+  }
+
+  .founding-h2 {
+    font-size: clamp(2rem, 3.5vw, 3rem);
+    font-weight: 400;
+    color: var(--white);
+    line-height: 1.2;
+    margin-bottom: 20px;
+  }
+
+  .founding-h2 em { font-style: italic; color: rgba(255,255,255,0.7); }
+
+  .founding-p {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    line-height: 1.9;
+    color: rgba(255,255,255,0.6);
+    letter-spacing: 0.02em;
+    margin-bottom: 32px;
+  }
+
+  .founding-right {}
+
+  .perk-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .perk-item {
+    padding: 20px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  .perk-item:last-child { border-bottom: none; }
+
+  .perk-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: rgba(255,255,255,0.3);
+    letter-spacing: 0.1em;
+    padding-top: 2px;
+  }
+
+  .perk-content {}
+
+  .perk-title {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--white);
+    margin-bottom: 4px;
+  }
+
+  .perk-desc {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: rgba(255,255,255,0.5);
+    line-height: 1.7;
+    letter-spacing: 0.02em;
+  }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(17,26,20,0.7);
+    backdrop-filter: blur(8px);
+    z-index: 500;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .modal-overlay.visible {
+    display: flex;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .modal {
+    background: var(--white);
+    max-width: 480px;
+    width: 100%;
+    position: relative;
+    animation: slideUp 0.4s ease;
+    overflow: hidden;
+  }
+
+  .modal-top {
+    background: var(--green);
+    padding: 36px 40px 32px;
+  }
+
+  .modal-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.6);
+    margin-bottom: 12px;
+  }
+
+  .modal-title {
+    font-size: 2rem;
+    font-weight: 400;
+    color: var(--white);
+    line-height: 1.2;
+  }
+
+  .modal-title em { font-style: italic; color: rgba(255,255,255,0.7); }
+
+  .modal-body {
+    padding: 32px 40px 40px;
+  }
+
+  .modal-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--mist);
+    line-height: 1.8;
+    margin-bottom: 28px;
+    letter-spacing: 0.02em;
+  }
+
+  .modal-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .modal-input {
+    width: 100%;
+    background: var(--off);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    padding: 14px 16px;
+    outline: none;
+    transition: all 0.2s;
+  }
+
+  .modal-input:focus {
+    border-color: var(--green);
+    background: var(--white);
+    box-shadow: 0 0 0 3px rgba(26,74,46,0.06);
+  }
+
+  .modal-input::placeholder { color: #c0c8c0; }
+
+  .modal-submit {
+    width: 100%;
+    background: var(--green);
+    color: var(--white);
+    border: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 16px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .modal-submit:hover { background: var(--green-mid); }
+
+  .modal-privacy {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.52rem;
+    letter-spacing: 0.1em;
+    color: var(--mist);
+    text-align: center;
+    margin-top: 14px;
+    text-transform: uppercase;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: rgba(255,255,255,0.15);
+    border: none;
+    color: rgba(255,255,255,0.7);
+    width: 28px;
+    height: 28px;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+  }
+
+  .modal-close:hover { background: rgba(255,255,255,0.25); }
+
+  /* ── SUCCESS ── */
+  .success-view {
+    display: none;
+    text-align: center;
+    padding: 48px 40px;
+  }
+
+  .success-view.visible { display: block; }
+
+  .success-mark {
+    width: 56px;
+    height: 56px;
+    background: var(--mint);
+    border: 2px solid rgba(26,74,46,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+  }
+
+  .success-mark svg { width: 24px; height: 24px; }
+
+  .success-h {
+    font-size: 2rem;
+    font-weight: 400;
+    margin-bottom: 12px;
+    line-height: 1.2;
+  }
+
+  .success-h em { font-style: italic; color: var(--green); }
+
+  .success-p {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--mist);
+    line-height: 1.8;
+    max-width: 320px;
+    margin: 0 auto 28px;
+    letter-spacing: 0.02em;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--ink);
+    padding: 40px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  @media (max-width: 600px) { footer { padding: 32px 24px; flex-direction: column; text-align: center; } }
+
+  .footer-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--white);
+    letter-spacing: 0.05em;
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .footer-link {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(32px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  /* ── AI ADDRESS LOOKUP ── */
+  .ai-lookup {
+    padding: 32px 40px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--mint);
+  }
+
+  @media (max-width: 700px) { .ai-lookup { padding: 24px; } }
+
+  .ai-lookup-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    color: var(--green-mid);
+    margin-bottom: 14px;
+    text-transform: uppercase;
+  }
+
+  .ai-badge {
+    background: var(--green);
+    color: white;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.15em;
+    padding: 3px 8px;
+    border-radius: 2px;
+  }
+
+  .ai-input-row {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  @media (max-width: 600px) {
+    .ai-input-row { flex-direction: column; }
+  }
+
+  .ai-input-wrap { flex: 1; }
+
+  .ai-input {
+    width: 100%;
+    background: var(--white);
+    border: 1.5px solid rgba(26,74,46,0.25);
+    color: var(--ink);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    padding: 14px 18px;
+    outline: none;
+    transition: all 0.2s;
+    height: 100%;
+  }
+
+  .ai-input:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(26,74,46,0.08);
+  }
+
+  .ai-input::placeholder { color: #b0bdb2; }
+
+  .ai-btn {
+    background: var(--green);
+    color: white;
+    border: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 14px 24px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .ai-btn:hover { background: var(--green-mid); }
+  .ai-btn:disabled { background: var(--mist); cursor: not-allowed; }
+
+  .ai-status {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--green-mid);
+    margin-top: 12px;
+    min-height: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.05em;
+  }
+
+  .ai-status.error { color: var(--negative); }
+
+  .spinner {
+    width: 12px;
+    height: 12px;
+    border: 2px solid rgba(26,74,46,0.2);
+    border-top-color: var(--green);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .ai-result {
+    margin-top: 16px;
+    display: none;
+  }
+
+  .ai-result.visible { display: block; }
+
+  .ai-result-card {
+    background: white;
+    border: 1px solid rgba(26,74,46,0.2);
+    border-left: 3px solid var(--green);
+    padding: 20px 24px;
+  }
+
+  .ai-result-header {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--green-mid);
+    margin-bottom: 12px;
+  }
+
+  .ai-result-address {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 16px;
+  }
+
+  .ai-data-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  @media (max-width: 600px) { .ai-data-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .ai-data-item {}
+
+  .ai-data-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.52rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--mist);
+    margin-bottom: 4px;
+    display: block;
+  }
+
+  .ai-data-value {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .ai-data-value.green { color: var(--positive); }
+
+  .ai-analysis {
+    font-size: 0.88rem;
+    line-height: 1.75;
+    color: var(--slate);
+    font-style: italic;
+    margin-bottom: 16px;
+  }
+
+  .ai-analysis strong {
+    color: var(--ink);
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  .ai-analysis .highlight { color: var(--positive); font-style: normal; font-weight: 600; }
+
+  .ai-populate-btn {
+    background: var(--green);
+    color: white;
+    border: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 11px 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .ai-populate-btn:hover { background: var(--green-mid); }
+
+  /* ── AI LEAD GATE ── */
+  .ai-gate {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(17,26,20,0.85);
+    backdrop-filter: blur(8px);
+    z-index: 300;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    border-radius: 0;
+  }
+
+  .ai-gate.visible {
+    display: flex;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .ai-gate-inner {
+    background: var(--white);
+    max-width: 460px;
+    width: 100%;
+    padding: 0;
+    position: relative;
+    animation: slideUp 0.35s ease;
+    overflow: hidden;
+  }
+
+  .ai-gate-eyebrow {
+    background: var(--green);
+    color: rgba(255,255,255,0.7);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    padding: 14px 28px;
+    display: block;
+  }
+
+  .ai-gate-title {
+    font-size: 1.7rem;
+    font-weight: 400;
+    line-height: 1.25;
+    padding: 20px 28px 8px;
+    color: var(--ink);
+  }
+
+  .ai-gate-title em { font-style: italic; color: var(--green); }
+
+  .ai-gate-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--mist);
+    line-height: 1.8;
+    padding: 0 28px 20px;
+    letter-spacing: 0.02em;
+  }
+
+  .ai-gate-sub span { color: var(--ink); font-weight: 500; }
+
+  .ai-gate-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 0 28px 16px;
+  }
+
+  .ai-gate-close {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: rgba(255,255,255,0.8);
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+    z-index: 10;
+  }
+
+  .ai-gate-close:hover { background: rgba(255,255,255,0.35); }
+
+  .ai-gate .modal-submit {
+    margin: 0 28px 8px;
+    width: calc(100% - 56px);
+  }
+
+  .ai-gate .modal-privacy {
+    padding: 0 28px 20px;
+  }
+
+
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 40px;
+    margin: 24px 0 0;
+  }
+
+  @media (max-width: 700px) { .ai-divider { padding: 0 24px; } }
+
+  .ai-divider::before,
+  .ai-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .ai-divider span {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--mist);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <div class="nav-mark">
+      <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- White rounded square backdrop -->
+        <rect x="2" y="2" width="96" height="96" rx="20" fill="white" stroke="#e2e6dc" stroke-width="1.5"/>
+
+        <!-- ── COMPASS ROSE ── -->
+
+        <!-- Outer thin ring -->
+        <circle cx="50" cy="50" r="38" stroke="#1a4a2e" stroke-width="0.8" opacity="0.2"/>
+        <!-- Inner ring -->
+        <circle cx="50" cy="50" r="24" stroke="#1a4a2e" stroke-width="0.8" opacity="0.15"/>
+
+        <!-- Cardinal points — N/S bold filled diamonds -->
+        <!-- North — tallest, filled dark green -->
+        <path d="M50 10 L54.5 46 L50 50 L45.5 46 Z" fill="#1a4a2e"/>
+        <!-- South — filled, slightly shorter -->
+        <path d="M50 90 L54.5 54 L50 50 L45.5 54 Z" fill="#1a4a2e" opacity="0.7"/>
+        <!-- East -->
+        <path d="M90 50 L54.5 45.5 L50 50 L54.5 54.5 Z" fill="#1a4a2e" opacity="0.7"/>
+        <!-- West -->
+        <path d="M10 50 L45.5 45.5 L50 50 L45.5 54.5 Z" fill="#1a4a2e" opacity="0.7"/>
+
+        <!-- Intercardinal points — thin hollow diamonds (NE/NW/SE/SW) -->
+        <!-- NE -->
+        <path d="M78.8 21.2 L54.8 46.8 L50 50 L53.2 45.2 Z" fill="#1a4a2e" opacity="0.35"/>
+        <!-- NW -->
+        <path d="M21.2 21.2 L45.2 46.8 L50 50 L46.8 45.2 Z" fill="#1a4a2e" opacity="0.35"/>
+        <!-- SE -->
+        <path d="M78.8 78.8 L54.8 53.2 L50 50 L53.2 54.8 Z" fill="#1a4a2e" opacity="0.35"/>
+        <!-- SW -->
+        <path d="M21.2 78.8 L45.2 53.2 L50 50 L46.8 54.8 Z" fill="#1a4a2e" opacity="0.35"/>
+
+        <!-- ── NORTH STAR CENTER ── -->
+        <!-- Outer star burst — 4 thin rays -->
+        <path d="M50 38 L51.4 48.6 L50 50 L48.6 48.6 Z" fill="#1a4a2e"/>
+        <path d="M50 62 L51.4 51.4 L50 50 L48.6 51.4 Z" fill="#1a4a2e"/>
+        <path d="M38 50 L48.6 51.4 L50 50 L48.6 48.6 Z" fill="#1a4a2e"/>
+        <path d="M62 50 L51.4 51.4 L50 50 L51.4 48.6 Z" fill="#1a4a2e"/>
+
+        <!-- Star center dot -->
+        <circle cx="50" cy="50" r="3.5" fill="#1a4a2e"/>
+        <circle cx="50" cy="50" r="1.8" fill="white"/>
+
+        <!-- ── NORTH MARKER ── -->
+        <text x="50" y="8" text-anchor="middle"
+          font-family="DM Mono, monospace"
+          font-size="5.5"
+          font-weight="500"
+          fill="#1a4a2e"
+          letter-spacing="0.05em">N</text>
+      </svg>
+    </div>
+    <span class="nav-name">Rendezvous</span>
+  </div>
+  <div class="nav-right">
+    <button class="nav-link" onclick="document.querySelector('.founding-wrap').scrollIntoView({behavior:'smooth'})">Founding Members</button>
+    <button class="nav-cta" onclick="document.querySelector('#calcSection').scrollIntoView({behavior:'smooth'})">Analyze a Deal</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="hero-tag">Fix & Flip · Bridge · ADU · Construction</div>
+    <h1 class="hero-h1">Know your deal<br>before you <em>close.</em></h1>
+    <p class="hero-p">Run your numbers in 60 seconds. Get financing recommendations built for real estate investors — not banks. No fluff. No gatekeeping.</p>
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="document.querySelector('#calcSection').scrollIntoView({behavior:'smooth'})">Analyze My Deal →</button>
+      <button class="btn-ghost" onclick="showModal(true)">Join as Founding Member</button>
+    </div>
+  </div>
+
+  <div class="hero-card">
+    <div class="hero-card-label">— Sample Deal Analysis —</div>
+    <div class="hero-stat-row">
+      <span class="hsr-label">Purchase Price</span>
+      <span class="hsr-value">$725,000</span>
+    </div>
+    <div class="hero-stat-row">
+      <span class="hsr-label">After Repair Value</span>
+      <span class="hsr-value">$1,050,000</span>
+    </div>
+    <div class="hero-stat-row">
+      <span class="hsr-label">Rehab Budget</span>
+      <span class="hsr-value">$95,000</span>
+    </div>
+    <div class="hero-stat-row">
+      <span class="hsr-label">Estimated Profit</span>
+      <span class="hsr-value green">$142,800</span>
+    </div>
+    <div class="hero-stat-row">
+      <span class="hsr-label">Rendezvous Savings</span>
+      <span class="hsr-value green">$8,400</span>
+    </div>
+    <div class="hero-card-footer">Live deal analyzer — run your own numbers below</div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- CALCULATOR -->
+<section class="section reveal" id="calcSection">
+  <div class="section-tag">Deal Analyzer</div>
+  <h2 class="section-h2">The numbers<br>don't lie. <em>Neither do we.</em></h2>
+  <p class="section-sub">Enter your deal details below. Get an instant breakdown of profit, ROI, financing costs, and what Rendezvous rates save you vs. current market.</p>
+
+  <div class="calc-wrap">
+    <div class="calc-header">
+      <span class="calc-header-title">Fix & Flip Deal Analyzer</span>
+      <span class="calc-header-badge">Free · Instant · AI-Powered</span>
+    </div>
+
+    <!-- AI ADDRESS LOOKUP -->
+    <div class="ai-lookup">
+      <div class="ai-lookup-label">
+        <span class="ai-badge">✦ AI</span>
+        <span>Enter any US property address for instant AI analysis</span>
+      </div>
+      <div class="ai-input-row">
+        <div class="ai-input-wrap">
+          <input
+            type="text"
+            id="propertyAddress"
+            class="ai-input"
+            placeholder="123 Main St, Austin, TX 78701"
+            onkeydown="if(event.key==='Enter') requestAnalysis()"
+          />
+        </div>
+        <button class="ai-btn" onclick="requestAnalysis()" id="aiBtn">
+          Analyze Address →
+        </button>
+      </div>
+      <div class="ai-status" id="aiStatus"></div>
+      <div class="ai-result" id="aiResult"></div>
+    </div>
+
+    <!-- AI LEAD GATE -->
+    <div class="ai-gate" id="aiGate">
+      <div class="ai-gate-inner">
+        <button class="ai-gate-close" onclick="closeAiGate()">✕</button>
+        <div class="ai-gate-eyebrow">✦ AI Property Analysis</div>
+        <h3 class="ai-gate-title">Your analysis is ready.<br><em>One step to unlock it.</em></h3>
+        <p class="ai-gate-sub">Enter your details and we'll run a full AI analysis on <span id="aiGateAddress"></span> — suggested purchase price, ARV, rehab estimate, and deal grade.</p>
+        <div class="ai-gate-fields">
+          <input class="modal-input" type="text"  id="agName"  placeholder="Full name"/>
+          <input class="modal-input" type="email" id="agEmail" placeholder="Email address"/>
+          <input class="modal-input" type="tel"   id="agPhone" placeholder="Phone number"/>
+          <select class="modal-input calc-select" id="agState" style="padding:14px 16px;">
+            <option value="">State you invest in</option>
+            <option>California</option><option>Texas</option><option>Florida</option>
+            <option>Arizona</option><option>Nevada</option><option>Colorado</option>
+            <option>Washington</option><option>Oregon</option><option>New York</option>
+            <option>Georgia</option><option>North Carolina</option><option>Tennessee</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <button class="modal-submit" onclick="submitAiGate()">Run My Analysis →</button>
+        <p class="modal-privacy">🔒 Your information is never sold or shared</p>
+      </div>
+    </div>
+
+    <div class="ai-divider">
+      <span>or enter details manually</span>
+    </div>
+
+    <div class="calc-body">
+      <div class="calc-grid">
+
+        <div class="field">
+          <label class="field-label">Purchase Price</label>
+          <div class="input-wrap">
+            <span class="input-prefix">$</span>
+            <input class="calc-input" type="number" id="purchasePrice" placeholder="750,000"/>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">After Repair Value (ARV)</label>
+          <div class="input-wrap">
+            <span class="input-prefix">$</span>
+            <input class="calc-input" type="number" id="arv" placeholder="1,100,000"/>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">Rehab Budget</label>
+          <div class="input-wrap">
+            <span class="input-prefix">$</span>
+            <input class="calc-input" type="number" id="rehabBudget" placeholder="120,000"/>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">Hold Time</label>
+          <select class="calc-select" id="holdTime">
+            <option value="3">3 months</option>
+            <option value="4">4 months</option>
+            <option value="5">5 months</option>
+            <option value="6" selected>6 months</option>
+            <option value="9">9 months</option>
+            <option value="12">12 months</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label">Deal Type</label>
+          <select class="calc-select" id="dealType">
+            <option value="flip">Fix & Flip</option>
+            <option value="adu">ADU Buildout</option>
+            <option value="ground">Ground-Up Construction</option>
+            <option value="brrrr">BRRRR Strategy</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label">Current Hard Money Lender</label>
+          <select class="calc-select" id="currentLender">
+            <option value="">Select lender</option>
+            <option value="kiavi">Kiavi</option>
+            <option value="rcn">RCN Capital</option>
+            <option value="lima">Lima One</option>
+            <option value="groundfloor">Groundfloor</option>
+            <option value="corevest">CoreVest</option>
+            <option value="local">Local Hard Money</option>
+            <option value="none">No current lender</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+
+        <div class="field full range-group">
+          <div class="range-header">
+            <label class="field-label">Deals Per Year</label>
+            <span class="range-val" id="dealsDisplay">3 deals / year</span>
+          </div>
+          <input type="range" id="dealsPerYear" min="1" max="30" value="3"
+            oninput="document.getElementById('dealsDisplay').textContent=this.value+' deals / year'"/>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="calc-footer">
+      <button class="btn-primary" onclick="calculateDeal()">Calculate My Deal →</button>
+      <button class="btn-ghost" onclick="clearForm()">Clear</button>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="results-panel" id="results">
+      <div class="results-header">
+        <div class="results-header-dot"></div>
+        <span class="results-header-text">Analysis Complete — Your Deal Breakdown</span>
+      </div>
+
+      <div class="results-grid" id="resultsGrid"></div>
+
+      <div class="rec-box" id="recBox"></div>
+
+      <div class="gate-cta-bar">
+        <div class="gate-cta-text">
+          Ready to get funded? Rendezvous connects investors<br>with fast, flexible financing — nationwide.
+        </div>
+        <button class="btn-primary" onclick="showModal(false)">Get My Financing Options →</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOUNDING MEMBER -->
+<div class="founding-wrap reveal">
+  <div class="founding-left">
+    <div class="founding-eyebrow">Limited to 100 Investors</div>
+    <h2 class="founding-h2">Become a<br><em>Founding Member.</em></h2>
+    <p class="founding-p">The first 100 investors to join Rendezvous get locked-in preferential rates, direct access to the founding team, and first look at every product we build.</p>
+    <button class="btn-primary" style="background:white;color:var(--green);" onclick="showModal(true)">
+      Apply Now →
+    </button>
+  </div>
+  <div class="founding-right">
+    <div class="perk-list">
+      <div class="perk-item">
+        <span class="perk-num">01</span>
+        <div class="perk-content">
+          <div class="perk-title">Locked Rate</div>
+          <div class="perk-desc">0.5% below standard rate — locked in for your first 10 deals on the platform. Savings compound fast at your deal volume.</div>
+        </div>
+      </div>
+      <div class="perk-item">
+        <span class="perk-num">02</span>
+        <div class="perk-content">
+          <div class="perk-title">Direct Line</div>
+          <div class="perk-desc">Personal access to the Rendezvous founding team. No call centers. No ticket queues. Real people, real answers.</div>
+        </div>
+      </div>
+      <div class="perk-item">
+        <span class="perk-num">03</span>
+        <div class="perk-content">
+          <div class="perk-title">Shape the Platform</div>
+          <div class="perk-desc">Your feedback directly influences what we build. You're not a user — you're a partner in what Rendezvous becomes.</div>
+        </div>
+      </div>
+      <div class="perk-item">
+        <span class="perk-num">04</span>
+        <div class="perk-content">
+          <div class="perk-title">Nationwide Access</div>
+          <div class="perk-desc">Fix & flip, ADU, ground-up, BRRRR — wherever your next deal is, Rendezvous moves with you.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Rendezvous</div>
+  <div class="footer-links">
+    <span class="footer-link">© 2026 Rendezvous LLC</span>
+    <span class="footer-link"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="a8c6c7c4c9c6e8dacdc6cccdd2dec7dddbc4c9cadb86cbc7c5">[email&#160;protected]</a></span>
+    <span class="footer-link">rendezvouslabs.com</span>
+    <span class="footer-link">Not a licensed lender</span>
+  </div>
+</footer>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+
+    <div id="modalForm">
+      <div class="modal-top">
+        <div class="modal-eyebrow" id="modalEyebrow">Unlock Your Full Analysis</div>
+        <h3 class="modal-title" id="modalTitle">One step from<br><em>your numbers.</em></h3>
+      </div>
+      <div class="modal-body">
+        <p class="modal-sub" id="modalSub">Get your complete deal breakdown plus financing options from Rendezvous — built for real estate investors who move fast.</p>
+        <div class="modal-fields">
+          <input class="modal-input" type="text"  id="mName"  placeholder="Full name"/>
+          <input class="modal-input" type="email" id="mEmail" placeholder="Email address"/>
+          <input class="modal-input" type="tel"   id="mPhone" placeholder="Phone number"/>
+          <select class="modal-input calc-select" id="mState" style="padding:14px 16px;">
+            <option value="">State you invest in</option>
+            <option>California</option><option>Texas</option><option>Florida</option>
+            <option>Arizona</option><option>Nevada</option><option>Colorado</option>
+            <option>Washington</option><option>Oregon</option><option>New York</option>
+            <option>Georgia</option><option>North Carolina</option><option>Tennessee</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <button class="modal-submit" onclick="submitLead()">Submit →</button>
+        <p class="modal-privacy">🔒 Your information is never sold or shared</p>
+      </div>
+    </div>
+
+    <div class="success-view" id="successView">
+      <div class="success-mark">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M5 12l5 5L19 7" stroke="#1a4a2e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h3 class="success-h">You're in,<br><em>partner.</em></h3>
+      <p class="success-p">We'll be in touch within 24 hours with your financing options. Welcome to Rendezvous.</p>
+      <button class="btn-primary" onclick="closeModal()">Close →</button>
+    </div>
+  </div>
+</div>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+  // ── CONFIG ──
+  // Replace with your Cloudflare Worker URL after deployment
+  // See rendezvous-worker.js for setup instructions
+  const WORKER_URL = 'https://rendezvous.YOUR-NAME.workers.dev';
+
+  // ── AI GATE FLOW ──
+  let pendingAddress = '';
+  let aiPropertyData = null;
+
+  // Step 1 — User hits Analyze → show gate first
+  function requestAnalysis() {
+    const address = document.getElementById('propertyAddress').value.trim();
+    if (!address) {
+      setStatus('Please enter a property address.', true);
+      return;
+    }
+    pendingAddress = address;
+    document.getElementById('aiGateAddress').textContent = address;
+    document.getElementById('aiGate').classList.add('visible');
+  }
+
+  // Step 2 — User submits gate → capture lead then run analysis
+  async function submitAiGate() {
+    const name  = document.getElementById('agName').value.trim();
+    const email = document.getElementById('agEmail').value.trim();
+    const phone = document.getElementById('agPhone').value.trim();
+    const state = document.getElementById('agState').value;
+
+    if (!name || !email || !phone) {
+      alert('Please fill in your name, email, and phone to continue.');
+      return;
+    }
+
+    // Capture lead
+    const lead = { name, email, phone, state, address: pendingAddress, source: 'ai_analyzer', timestamp: new Date().toISOString() };
+    console.log('Lead captured:', lead);
+    // TODO: POST to your CRM / Google Sheet / Airtable here
+
+    // Close gate and run analysis
+    closeAiGate();
+    await analyzeAddress(pendingAddress);
+  }
+
+  function closeAiGate() {
+    document.getElementById('aiGate').classList.remove('visible');
+  }
+
+  // Step 3 — Run the actual analysis via Cloudflare Worker
+  async function analyzeAddress(address) {
+    const btn = document.getElementById('aiBtn');
+    btn.disabled = true;
+    btn.textContent = 'Analyzing...';
+    setStatus('<div class="spinner"></div> Fetching property data...', false);
+    document.getElementById('aiResult').classList.remove('visible');
+
+    try {
+      // Property lookup via Worker
+      const propRes = await fetch(`${WORKER_URL}/property?address=${encodeURIComponent(address)}`);
+      if (!propRes.ok) {
+        const err = await propRes.json();
+        throw new Error(err.error || 'Property not found. Try including city and state.');
+      }
+      const propData = await propRes.json();
+      if (!propData || propData.length === 0) throw new Error('No property found at that address.');
+      const prop = propData[0];
+
+      setStatus('<div class="spinner"></div> Fetching market valuation...', false);
+
+      // AVM lookup via Worker
+      let avm = null;
+      try {
+        const avmRes = await fetch(`${WORKER_URL}/avm?address=${encodeURIComponent(address)}`);
+        if (avmRes.ok) avm = await avmRes.json();
+      } catch(e) {}
+
+      setStatus('<div class="spinner"></div> Running AI analysis...', false);
+
+      // Build property summary for Claude
+      const propertySummary = `
+Property Address: ${prop.addressLine1 || address}
+City/State/ZIP: ${prop.city || ''}, ${prop.state || ''} ${prop.zipCode || ''}
+Property Type: ${prop.propertyType || 'Single Family'}
+Beds: ${prop.bedrooms || 'Unknown'}
+Baths: ${prop.bathrooms || 'Unknown'}
+Square Footage: ${prop.squareFootage ? prop.squareFootage.toLocaleString() + ' sqft' : 'Unknown'}
+Lot Size: ${prop.lotSize ? prop.lotSize.toLocaleString() + ' sqft' : 'Unknown'}
+Year Built: ${prop.yearBuilt || 'Unknown'}
+Last Sale Price: ${prop.lastSalePrice ? '$' + prop.lastSalePrice.toLocaleString() : 'Unknown'}
+Last Sale Date: ${prop.lastSaleDate || 'Unknown'}
+Current AVM Estimate: ${avm && avm.price ? '$' + avm.price.toLocaleString() : 'Unknown'}
+AVM Price Range: ${avm && avm.priceRangeLow && avm.priceRangeHigh ? '$' + avm.priceRangeLow.toLocaleString() + ' - $' + avm.priceRangeHigh.toLocaleString() : 'Unknown'}
+      `.trim();
+
+      // Claude analysis via Worker
+      const analyzeRes = await fetch(`${WORKER_URL}/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ propertySummary })
+      });
+
+      if (!analyzeRes.ok) throw new Error('AI analysis unavailable — please enter details manually.');
+      const analysis = await analyzeRes.json();
+      if (analysis.error) throw new Error(analysis.error);
+
+      aiPropertyData = { purchasePrice: analysis.suggestedPurchasePrice, arv: analysis.estimatedARV, rehab: analysis.estimatedRehab, prop, avm, analysis };
+
+      setStatus('', false);
+      renderAIResult(prop, avm, analysis);
+
+    } catch(err) {
+      setStatus(err.message || 'Something went wrong. Please enter details manually.', true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Analyze Address →';
+    }
+  }
+
+  function setStatus(html, isError) {
+    const el = document.getElementById('aiStatus');
+    el.innerHTML = html;
+    el.className = 'ai-status' + (isError ? ' error' : '');
+  }
+
+  function renderAIResult(prop, avm, analysis) {
+    const gradeColor = { A: '#1a6b3a', B: '#2d6b45', C: '#8a6c2a', D: '#b03a2e' };
+    const el = document.getElementById('aiResult');
+    el.innerHTML = `
+      <div class="ai-result-card">
+        <div class="ai-result-header">✦ AI Property Analysis</div>
+        <div class="ai-result-address">${prop.addressLine1 || ''}, ${prop.city || ''}, ${prop.state || ''} ${prop.zipCode || ''}</div>
+
+        <div class="ai-data-grid">
+          <div class="ai-data-item">
+            <span class="ai-data-label">Suggested Offer</span>
+            <span class="ai-data-value green">$${Math.round(analysis.suggestedPurchasePrice).toLocaleString()}</span>
+          </div>
+          <div class="ai-data-item">
+            <span class="ai-data-label">Est. ARV</span>
+            <span class="ai-data-value">$${Math.round(analysis.estimatedARV).toLocaleString()}</span>
+          </div>
+          <div class="ai-data-item">
+            <span class="ai-data-label">Est. Rehab</span>
+            <span class="ai-data-value">$${Math.round(analysis.estimatedRehab).toLocaleString()}</span>
+          </div>
+          <div class="ai-data-item">
+            <span class="ai-data-label">Deal Grade</span>
+            <span class="ai-data-value" style="color:${gradeColor[analysis.dealGrade] || '#1a4a2e'}">${analysis.dealGrade} — ${analysis.marketStrength}</span>
+          </div>
+        </div>
+
+        <div class="ai-data-grid" style="border-bottom:none;margin-bottom:0;padding-bottom:0;">
+          <div class="ai-data-item">
+            <span class="ai-data-label">Beds / Baths</span>
+            <span class="ai-data-value">${prop.bedrooms || '—'} / ${prop.bathrooms || '—'}</span>
+          </div>
+          <div class="ai-data-item">
+            <span class="ai-data-label">Sq Footage</span>
+            <span class="ai-data-value">${prop.squareFootage ? prop.squareFootage.toLocaleString() : '—'}</span>
+          </div>
+          <div class="ai-data-item">
+            <span class="ai-data-label">Year Built</span>
+            <span class="ai-data-value">${prop.yearBuilt || '—'}</span>
+          </div>
+          <div class="ai-data-item">
+            <span class="ai-data-label">Last Sale</span>
+            <span class="ai-data-value">${prop.lastSalePrice ? '$' + prop.lastSalePrice.toLocaleString() : '—'}</span>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+          <div class="ai-result-header" style="margin-bottom:8px;">AI Analysis</div>
+          <div class="ai-analysis">${analysis.analysis}</div>
+          <button class="ai-populate-btn" onclick="populateFromAI()">
+            ✓ Use These Numbers in Calculator →
+          </button>
+        </div>
+      </div>
+    `;
+    el.classList.add('visible');
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function populateFromAI() {
+    if (!aiPropertyData) return;
+    document.getElementById('purchasePrice').value = Math.round(aiPropertyData.purchasePrice);
+    document.getElementById('arv').value = Math.round(aiPropertyData.arv);
+    document.getElementById('rehabBudget').value = Math.round(aiPropertyData.rehab);
+    document.querySelector('#calcSection').scrollIntoView({ behavior: 'smooth' });
+    setTimeout(() => {
+      document.getElementById('purchasePrice').style.borderColor = 'var(--green)';
+      document.getElementById('arv').style.borderColor = 'var(--green)';
+      document.getElementById('rehabBudget').style.borderColor = 'var(--green)';
+      setTimeout(() => {
+        ['purchasePrice','arv','rehabBudget'].forEach(id =>
+          document.getElementById(id).style.borderColor = ''
+        );
+      }, 2000);
+    }, 500);
+  }
+
+
+  const obs = new IntersectionObserver(
+    entries => entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); }),
+    { threshold: 0.1 }
+  );
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+  // ── HELPERS ──
+  const fmt   = n => '$' + Math.round(n).toLocaleString();
+  const pct   = n => (n * 100).toFixed(1) + '%';
+  let capturedData = {};
+
+  // ── CALCULATE ──
+  function calculateDeal() {
+    const purchase = parseFloat(document.getElementById('purchasePrice').value) || 0;
+    const arv      = parseFloat(document.getElementById('arv').value) || 0;
+    const rehab    = parseFloat(document.getElementById('rehabBudget').value) || 0;
+    const hold     = parseInt(document.getElementById('holdTime').value) || 6;
+    const deals    = parseInt(document.getElementById('dealsPerYear').value) || 3;
+    const type     = document.getElementById('dealType').value;
+    const lender   = document.getElementById('currentLender').value;
+
+    if (!purchase || !arv) {
+      alert('Please enter at least a purchase price and ARV.');
+      return;
+    }
+
+    const loanAmt       = purchase * 0.75;
+    const mktRate       = 0.115;
+    const rdvRate       = 0.095;
+    const mktInterest   = loanAmt * (mktRate / 12) * hold;
+    const rdvInterest   = loanAmt * (rdvRate / 12) * hold;
+    const savings       = mktInterest - rdvInterest;
+    const annualSavings = savings * deals;
+    const closingCost   = purchase * 0.02;
+    const sellCost      = arv * 0.06;
+    const totalCost     = purchase + rehab + mktInterest + closingCost + sellCost;
+    const profit        = arv - totalCost;
+    const roi           = profit / (purchase + rehab);
+    const arvCheck      = (purchase + rehab) / arv;
+    const annROI        = (roi / hold) * 12;
+
+    capturedData = { purchase, arv, rehab, hold, deals, type, lender, profit, roi, savings, annualSavings, loanAmt };
+
+    const pc = profit > 0 ? 'pos' : 'neg';
+    const rc = roi > 0.15 ? 'pos' : roi > 0 ? '' : 'neg';
+
+    document.getElementById('resultsGrid').innerHTML = `
+      <div class="result-cell accent">
+        <span class="rc-label">Est. Profit</span>
+        <span class="rc-value white">${fmt(profit)}</span>
+        <span class="rc-sub">After all costs</span>
+      </div>
+      <div class="result-cell">
+        <span class="rc-label">Total ROI</span>
+        <span class="rc-value ${rc}">${pct(roi)}</span>
+        <span class="rc-sub">${pct(annROI)} annualized</span>
+      </div>
+      <div class="result-cell">
+        <span class="rc-label">70% ARV Rule</span>
+        <span class="rc-value ${arvCheck <= 0.70 ? 'pos' : 'neg'}">${pct(arvCheck)}</span>
+        <span class="rc-sub">${arvCheck <= 0.70 ? '✓ Qualifies' : '⚠ Above 70%'}</span>
+      </div>
+      <div class="result-cell">
+        <span class="rc-label">Recommended Loan</span>
+        <span class="rc-value">${fmt(loanAmt)}</span>
+        <span class="rc-sub">75% LTV bridge</span>
+      </div>
+      <div class="result-cell">
+        <span class="rc-label">Interest Carry</span>
+        <span class="rc-value">${fmt(mktInterest)}</span>
+        <span class="rc-sub">At market rate</span>
+      </div>
+      <div class="result-cell">
+        <span class="rc-label">Rendezvous Savings</span>
+        <span class="rc-value pos">${fmt(savings)}</span>
+        <span class="rc-sub">${fmt(annualSavings)}/yr · ${deals} deals</span>
+      </div>
+    `;
+
+    const typeLabels = {
+      flip: 'fix and flip bridge loan',
+      adu:  'ADU construction bridge loan',
+      ground: 'ground-up construction loan',
+      brrrr: 'short-term acquisition bridge loan'
+    };
+
+    document.getElementById('recBox').innerHTML = `
+      <div class="rec-icon">
+        <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9 1l2.5 5 5.5.8-4 3.9.9 5.5L9 13.5l-4.9 2.7.9-5.5L1 6.8l5.5-.8L9 1z"
+            stroke="#1a4a2e" stroke-width="1.2" fill="none"/>
+        </svg>
+      </div>
+      <div>
+        <div class="rec-label">Rendezvous Recommendation</div>
+        <div class="rec-text">
+          This deal qualifies for a <strong>${typeLabels[type] || 'bridge loan'}</strong> of <strong>${fmt(loanAmt)}</strong> at 75% LTV.
+          Over a ${hold}-month hold, Rendezvous preferred rates save you <strong class="savings">${fmt(savings)}</strong> on this deal —
+          and <strong class="savings">${fmt(annualSavings)}</strong> annually across your ${deals} deals per year.
+          ${lender && lender !== 'none' && lender !== '' ? `Currently with <strong>${lender.charAt(0).toUpperCase()+lender.slice(1)}</strong> — we'd love to show you what a better rate looks like on your next deal.` : 'Let\'s talk about making this deal work.'}
+        </div>
+      </div>
+    `;
+
+    const results = document.getElementById('results');
+    results.classList.add('visible');
+    setTimeout(() => results.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+  }
+
+  function clearForm() {
+    ['purchasePrice','arv','rehabBudget'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('results').classList.remove('visible');
+  }
+
+  // ── MODAL ──
+  let isFounder = false;
+
+  function showModal(founding) {
+    isFounder = founding;
+    document.getElementById('modalForm').style.display = '';
+    document.getElementById('successView').classList.remove('visible');
+
+    if (founding) {
+      document.getElementById('modalEyebrow').textContent = 'Founding Member Application';
+      document.getElementById('modalTitle').innerHTML = 'Reserve your<br><em>founding spot.</em>';
+      document.getElementById('modalSub').textContent = 'The first 100 investors to join Rendezvous get locked-in rates, direct access, and a seat at the table as we build.';
+    } else {
+      document.getElementById('modalEyebrow').textContent = 'Get Your Financing Options';
+      document.getElementById('modalTitle').innerHTML = 'One step from<br><em>your numbers.</em>';
+      document.getElementById('modalSub').textContent = 'Get your complete deal breakdown plus financing options from Rendezvous — built for real estate investors who move fast.';
+    }
+
+    document.getElementById('modalOverlay').classList.add('visible');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('visible');
+    document.body.style.overflow = '';
+  }
+
+  function submitLead() {
+    const name  = document.getElementById('mName').value.trim();
+    const email = document.getElementById('mEmail').value.trim();
+    const phone = document.getElementById('mPhone').value.trim();
+    const state = document.getElementById('mState').value;
+
+    if (!name || !email || !phone) {
+      alert('Please fill in your name, email, and phone to continue.');
+      return;
+    }
+
+    // Production: POST to backend/CRM here
+    console.log('Lead:', { name, email, phone, state, isFounder, deal: capturedData });
+
+    document.getElementById('modalForm').style.display = 'none';
+    document.getElementById('successView').classList.add('visible');
+  }
+
+  document.getElementById('modalOverlay').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+</script>
+</body>
+</html>
